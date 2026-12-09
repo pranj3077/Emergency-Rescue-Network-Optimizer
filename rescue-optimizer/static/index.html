@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emergency Rescue Network Optimizer · Pune</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="auth" hidden>
+  <form id="authform" class="authbox">
+    <img src="logo.svg" alt="logo" width="72"><h2>Emergency Rescue<br>Network Optimizer</h2><p class="muted">Sign in to access the dispatch dashboard</p>
+    <div class="tabs"><button type="button" class="tab on" data-mode="login">Login</button><button type="button" class="tab" data-mode="register">Create account</button></div>
+    <label for="au">Username</label><input id="au" type="text" autocomplete="username" required>
+    <label for="ap">Password</label><input id="ap" type="password" autocomplete="current-password" minlength="6" required>
+    <button class="primary" id="authgo" type="submit">Login</button><div class="err" id="autherr"></div>
+  </form>
+</div>
+<div id="boot"><div class="spin"></div><h2>Loading Pune map data</h2><p id="bootmsg">Starting…</p><button id="retry" class="primary" hidden>Retry download</button></div>
+
+<aside class="side">
+  <div class="logo"><div class="heart"><img src="logo.svg" alt="Emergency Rescue logo"></div><h1>Emergency Rescue<br>Network Optimizer</h1><p>Find the fastest route, save lives.</p></div>
+  <nav>
+    <button class="active" data-view="home">🏠 <span>Dashboard</span></button>
+    <button data-view="analytics">📊 <span>Analytics</span></button>
+    <button data-view="about">ℹ️ <span>About</span></button>
+  </nav>
+  <div class="user"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="24px" width="24px" fill="#e3e3e3"><path d="M5.85,17.1q1.27-0.98 2.85-1.54T12,15t3.3,0.56t2.85,1.54q0.88-1.03 1.36-2.33T20,12q0-3.33-2.34-5.66T12,4Q8.68,4 6.34,6.34T4,12q0,1.47 0.49,2.78q0.49,1.3 1.36,2.33Zm3.66-5.11Q8.5,10.98 8.5,9.5q0-1.48 1.01-2.49T12,6t2.49,1.01T15.5,9.5t-1.01,2.49T12,13q-1.47,0-2.49-1.01ZM12,22q-2.07,0-3.9-0.79q-1.82-0.79-3.17-2.14Q3.58,17.73 2.79,15.9T2,12Q2,9.92 2.79,8.1Q3.58,6.27 4.93,4.93Q6.28,3.57 8.1,2.79Q9.93,2 12,2t3.9,0.79t3.17,2.14q1.35,1.35 2.14,3.17Q22,9.92 22,12t-0.79,3.9t-2.14,3.17q-1.35,1.35-3.17,2.14T12,22Zm2.5-2.39q1.18-0.39 2.15-1.11q-0.98-0.73-2.15-1.11T12,17T9.5,17.39Q8.33,17.77 7.35,18.5q0.98,0.73 2.15,1.11T12,20t2.5-0.39Zm-1.42-9.04Q13.5,10.15 13.5,9.5T13.08,8.42T12,8T10.93,8.42T10.5,9.5t0.43,1.07T12,11t1.08-0.43ZM12,9.5Zm0,9Z"/></svg> <b id="who"></b><button id="logout">Logout</button></div>
+  <div class="foot" id="netinfo"></div>
+</aside>
+
+<main>
+  <header>
+    <div class="stats">
+      <div class="card c1"><i>🚑</i><span>Ambulance bases<b id="s-a">–</b></span></div>
+      <div class="card c2"><i>🚒</i><span>Fire stations<b id="s-f">–</b></span></div>
+      <div class="card c3"><i>🏥</i><span>Hospitals<b id="s-h">–</b></span></div>
+      <div class="card c4"><i>⏱️</i><span>Avg response (logged)<b id="s-avg">–</b></span></div>
+    </div>
+  </header>
+
+  <section id="home" class="view">
+    <div class="grid">
+      <div class="left">
+        <div class="panel">
+          <h3>📍 Emergency request</h3>
+          <label>Vehicle type</label>
+          <div class="seg"><button class="on" data-v="ambulance">🚑 Ambulance</button><button data-v="fire">🚒 Fire brigade</button></div>
+          <label>Accident location</label>
+          <div class="search"><input id="q" placeholder="Search a place in Pune…" autocomplete="off"><button id="qgo" title="Search">🔎</button></div>
+          <div id="sugg"></div>
+          <select id="land"></select>
+          <div class="chosen" id="chosen">Click the map or search to choose a location</div>
+          <label>Algorithm</label>
+          <select id="algo"><option value="dijkstra">Dijkstra's algorithm</option><option value="astar">A* search</option><option value="bidir">Bidirectional Dijkstra</option></select>
+          <button id="go" class="primary">🔍 Find fastest route</button>
+          <div id="err" class="err"></div>
+        </div>
+
+        <div class="panel" id="results" hidden>
+          <h3>🏆 Route results</h3>
+          <div id="best"></div>
+          <table id="cmp"></table>
+          <details><summary>Turn-by-turn roads</summary><ol id="steps"></ol></details>
+        </div>
+
+        <div class="panel">
+          <h3>🛠 Network tools</h3>
+          <div class="chk3"><label><input type="checkbox" id="l-hospital" checked> 🏥</label><label><input type="checkbox" id="l-fire" checked> 🚒</label><label><input type="checkbox" id="l-ambulance" checked> 🚑</label></div>
+          <label class="chk"><input type="checkbox" id="mst"> Minimum Spanning Tree (Prim)</label>
+          <select id="mstkind"><option value="stations">Fire &amp; ambulance stations</option><option value="hospital">Hospitals</option></select>
+          <div id="mstinfo" class="muted"></div>
+          <label class="chk"><input type="checkbox" id="blockmode"> Road tool: click a road to block it / add traffic</label>
+          <button id="reset" class="ghost">Reset all roads</button>
+        </div>
+      </div>
+      <div id="map"></div>
+    </div>
+  </section>
+
+  <section id="analytics" class="view" hidden>
+    <div class="panel"><h3>📊 Dispatch analytics</h3><div id="byv" class="bars"></div>
+      <div class="scroll"><table id="hist"></table></div><button id="clear" class="ghost">Clear history</button></div>
+  </section>
+
+  <section id="about" class="view" hidden>
+    <div class="panel about">
+      <h3>How it works</h3>
+      <ul>
+        <li><b>Graph theory</b> – junctions are vertices, road segments are edges (real OpenStreetMap geometry, one-way streets respected).</li>
+        <li><b>Weighted graph</b> – edge weight = length ÷ road-class speed × traffic factor.</li>
+        <li><b>Dijkstra / A* / Bidirectional Dijkstra</b> – shortest travel time from the nearest station; the table compares the work each does.</li>
+        <li><b>Alternative route</b> – the main route's roads are penalised and the search is re-run.</li>
+        <li><b>Minimum Spanning Tree (Prim)</b> – cheapest road links connecting all key facilities.</li>
+      </ul>
+      <h3>Data</h3>
+      <p>Roads, hospitals, fire and ambulance stations come from © OpenStreetMap contributors via the Overpass API (primary, secondary, tertiary, trunk and unclassified roads). Travel times are estimates from road-class speeds, not live traffic. OSM-tagged ambulance stations are rare, so hospitals are also used as ambulance bases.</p>
+      <p class="muted">Stack: HTML/CSS/JS + Leaflet · Python REST API · SQLite.</p>
+    </div>
+  </section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
